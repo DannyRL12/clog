@@ -1,0 +1,340 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /**
+   * Tailwind CSS theme
+   * Modern Time Tracking App Brand Colors
+   * tailwind.config.ts expects the following color variables to be expressed as HSL values.
+   */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    /* Modern blue brand primary */
+    --primary: 214 100% 59%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 214 100% 59%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar with modern colors */
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 214 100% 59%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 214 50% 96%;
+    --sidebar-accent-foreground: 214 100% 59%;
+
+    /* Custom scrollbar colors */
+    --scrollbar-track: 210 40% 96.1%;
+    --scrollbar-thumb: 215.4 16.3% 46.9%;
+    --scrollbar-thumb-hover: 215.4 16.3% 36.9%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 214 100% 59%;
+
+    /* Success color for tracking */
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    /* Warning color for paused */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+  }
+
+  .dark {
+    /* Mode sombre avec couleurs moins agressives */
+    --background: 240 10% 7%;
+    --foreground: 210 20% 98%;
+
+    --card: 240 10% 9%;
+    --card-foreground: 210 20% 98%;
+
+    --popover: 240 10% 9%;
+    --popover-foreground: 210 20% 98%;
+
+    --primary: 214 100% 59%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 6% 15%;
+    --secondary-foreground: 210 20% 98%;
+
+    --muted: 240 6% 15%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 240 6% 15%;
+    --accent-foreground: 210 20% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 20% 98%;
+
+    --border: 240 6% 20%;
+    --input: 240 6% 15%;
+    --ring: 214 100% 59%;
+
+    /* Sidebar avec couleurs cohérentes */
+    --sidebar-background: 240 10% 7%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 214 100% 59%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 6% 15%;
+    --sidebar-accent-foreground: 214 100% 59%;
+    --sidebar-border: 240 6% 20%;
+    --sidebar-ring: 214 100% 59%;
+
+    /* Couleurs success et warning pour le mode sombre */
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+  }
+
+  /* Styles globaux pour améliorer le mode sombre */
+  .dark body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  .dark .bg-gray-50 {
+    background-color: hsl(var(--muted)) !important;
+  }
+
+  .dark .bg-gray-100 {
+    background-color: hsl(var(--secondary)) !important;
+  }
+
+  .dark .text-gray-900 {
+    color: hsl(var(--foreground)) !important;
+  }
+
+  .dark .text-gray-600 {
+    color: hsl(var(--muted-foreground)) !important;
+  }
+
+  .dark .text-gray-500 {
+    color: hsl(var(--muted-foreground)) !important;
+  }
+
+  .dark .border-gray-200 {
+    border-color: hsl(var(--border)) !important;
+  }
+
+  .dark .bg-white {
+    background-color: hsl(var(--card)) !important;
+  }
+
+  /* Améliorer les cartes de statistiques en mode sombre */
+  .dark .bg-gradient-to-br {
+    opacity: 0.8;
+  }
+
+  /* Corrections spécifiques pour les composants */
+  .dark .bg-blue-50 {
+    background-color: hsl(214 50% 15%) !important;
+  }
+
+  .dark .border-blue-200 {
+    border-color: hsl(214 50% 25%) !important;
+  }
+
+  .dark .text-blue-900 {
+    color: hsl(214 50% 85%) !important;
+  }
+
+  .dark .text-blue-700 {
+    color: hsl(214 50% 75%) !important;
+  }
+
+  .dark .text-blue-600 {
+    color: hsl(214 50% 70%) !important;
+  }
+
+  /* Corrections pour les gradients de couleur */
+  .dark .from-blue-50 {
+    --tw-gradient-from: hsl(214 50% 15%) !important;
+  }
+
+  .dark .from-green-50 {
+    --tw-gradient-from: hsl(142 50% 15%) !important;
+  }
+
+  .dark .from-purple-50 {
+    --tw-gradient-from: hsl(280 50% 15%) !important;
+  }
+
+  .dark .from-orange-50 {
+    --tw-gradient-from: hsl(38 50% 15%) !important;
+  }
+
+  .dark .to-blue-100 {
+    --tw-gradient-to: hsl(214 50% 20%) !important;
+  }
+
+  .dark .to-green-100 {
+    --tw-gradient-to: hsl(142 50% 20%) !important;
+  }
+
+  .dark .to-purple-100 {
+    --tw-gradient-to: hsl(280 50% 20%) !important;
+  }
+
+  .dark .to-orange-100 {
+    --tw-gradient-to: hsl(38 50% 20%) !important;
+  }
+
+  /* Ajustements pour les bordures colorées */
+  .dark .border-blue-200 {
+    border-color: hsl(214 50% 25%) !important;
+  }
+
+  .dark .border-green-200 {
+    border-color: hsl(142 50% 25%) !important;
+  }
+
+  .dark .border-purple-200 {
+    border-color: hsl(280 50% 25%) !important;
+  }
+
+  .dark .border-orange-200 {
+    border-color: hsl(38 50% 25%) !important;
+  }
+
+  /* Mode sombre pour les couleurs de texte spécifiques */
+  .dark .text-blue-600 {
+    color: hsl(214 80% 70%) !important;
+  }
+
+  .dark .text-green-600 {
+    color: hsl(142 80% 70%) !important;
+  }
+
+  .dark .text-purple-600 {
+    color: hsl(280 80% 70%) !important;
+  }
+
+  .dark .text-orange-600 {
+    color: hsl(38 80% 70%) !important;
+  }
+
+  .dark .text-green-900 {
+    color: hsl(142 50% 85%) !important;
+  }
+
+  /* Custom scrollbar styles for sessions container - no background */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .scrollbar-track-gray-100::-webkit-scrollbar-track {
+    background-color: transparent;
+    border-radius: 4px;
+  }
+
+  .scrollbar-thumb-gray-300::-webkit-scrollbar-thumb {
+    background-color: rgb(209, 213, 219);
+    border-radius: 4px;
+    border: none;
+  }
+
+  .scrollbar-thumb-gray-300:hover::-webkit-scrollbar-thumb,
+  .hover\:scrollbar-thumb-gray-400:hover::-webkit-scrollbar-thumb {
+    background-color: rgb(156, 163, 175);
+  }
+
+  /* Dark mode scrollbar - no background */
+  .dark .scrollbar-track-gray-100::-webkit-scrollbar-track {
+    background-color: transparent;
+    border-radius: 4px;
+  }
+
+  .dark .scrollbar-thumb-gray-300::-webkit-scrollbar-thumb {
+    background-color: rgb(75, 85, 99);
+    border-radius: 4px;
+    border: none;
+  }
+
+  .dark .scrollbar-thumb-gray-300:hover::-webkit-scrollbar-thumb,
+  .dark .hover\:scrollbar-thumb-gray-400:hover::-webkit-scrollbar-thumb {
+    background-color: rgb(107, 114, 128);
+  }
+
+  .dark .text-purple-900 {
+    color: hsl(280 50% 85%) !important;
+  }
+
+  .dark .text-orange-900 {
+    color: hsl(38 50% 85%) !important;
+  }
+
+  /* Correction pour les hover states */
+  .dark .hover\\:bg-gray-100:hover {
+    background-color: hsl(var(--muted)) !important;
+  }
+
+  .dark .hover\\:bg-gray-50:hover {
+    background-color: hsl(var(--secondary)) !important;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .time-pulse {
+    animation: pulse-success 2s infinite;
+  }
+
+  @keyframes pulse-success {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  .bg-grid-pattern {
+    background-image: radial-gradient(circle, #d1d5db 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+}

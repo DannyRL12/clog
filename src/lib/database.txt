@@ -1,0 +1,276 @@
+-- =============================================================================
+-- CHRONOLOG PRO - STRUCTURE DE BASE DE DONNÉES SQL COMPLÈTE
+-- =============================================================================
+-- 
+-- Cette structure SQL fournit un schéma complet pour Chronolog Pro
+-- Compatible avec MySQL 8.0+, PostgreSQL 12+, et SQLite 3.35+
+--
+-- TABLES :
+-- 1. users - Utilisateurs de l'application
+-- 2. task_categories - Catégories de tâches personnalisables
+-- 3. jira_tasks - Cache des tâches Jira synchronisées
+-- 4. time_sessions - Sessions de travail principales
+-- 5. session_pauses - Gestion des pauses dans les sessions
+-- 6. user_settings - Paramètres utilisateur
+-- 7. time_reports - Rapports précalculés pour performance
+-- 
+-- =============================================================================
+
+-- Table des utilisateurs
+CREATE TABLE users (
+    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    avatar VARCHAR(500) NULL,
+    timezone VARCHAR(50) DEFAULT 'Europe/Paris',
+    password_hash VARCHAR(255) NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE,
+    last_login_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    INDEX idx_email (email),
+    INDEX idx_active (is_active),
+    INDEX idx_last_login (last_login_at)
+);
+
+-- Table des catégories de tâches
+CREATE TABLE task_categories (
+    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    user_id VARCHAR(36) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    color VARCHAR(7) NOT NULL, -- Format #RRGGBB
+    description TEXT NULL,
+    is_default BOOLEAN DEFAULT FALSE,
+    is_active BOOLEAN DEFAULT TRUE,
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_name_per_user (user_id, name),
+    INDEX idx_user_active (user_id, is_active),
+    INDEX idx_sort_order (sort_order)
+);
+
+-- Table des tâches Jira (cache synchronisé)
+CREATE TABLE jira_tasks (
+    id VARCHAR(50) PRIMARY KEY,
+    user_id VARCHAR(36) NOT NULL,
+    task_key VARCHAR(20) NOT NULL,
+    summary TEXT NOT NULL,
+    description TEXT NULL,
+    status VARCHAR(50) NOT NULL,
+    assignee VARCHAR(255) NULL,
+    project_key VARCHAR(20) NOT NULL,
+    category_id VARCHAR(36) NULL,
+    priority VARCHAR(20) DEFAULT 'Medium',
+    story_points INT NULL,
+    due_date DATE NULL,
+    last_synced TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE,
+    
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES task_categories(id) ON DELETE SET NULL,
+    INDEX idx_user_project (user_id, project_key),
+    INDEX idx_status (status),
+    INDEX idx_assignee (assignee),
+    INDEX idx_last_synced (last_synced)
+);
+
+-- Table principale des sessions de travail
+CREATE TABLE time_sessions (
+    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    user_id VARCHAR(36) NOT NULL,
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP NULL,
+    duration_ms BIGINT UNSIGNED NULL, -- Durée en millisecondes
+    note TEXT NULL,
+    jira_task_id VARCHAR(50) NULL,
+    jira_task_title TEXT NULL,
+    category_id VARCHAR(36) NULL,
+    status ENUM('active', 'paused', 'completed', 'cancelled') DEFAULT 'active',
+    total_pause_duration_ms BIGINT UNSIGNED DEFAULT 0,
+    productivity_score DECIMAL(3,2) NULL, -- Score de 0.00 à 5.00
+    
+    -- Métadonnées
+    device_info JSON NULL,
+    location VARCHAR(100) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (jira_task_id) REFERENCES jira_tasks(id) ON DELETE SET NULL,
+    FOREIGN KEY (category_id) REFERENCES task_categories(id) ON DELETE SET NULL,
+    
+    INDEX idx_user_date (user_id, start_time),
+    INDEX idx_status (status),
+    INDEX idx_jira_task (jira_task_id),
+    INDEX idx_category (category_id),
+    INDEX idx_duration (duration_ms),
+    INDEX idx_completed_sessions (user_id, status, start_time) 
+        WHERE status = 'completed'
+);
+
+-- Table des pauses dans les sessions
+CREATE TABLE session_pauses (
+    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    session_id VARCHAR(36) NOT NULL,
+    pause_start TIMESTAMP NOT NULL,
+    pause_end TIMESTAMP NULL,
+    pause_duration_ms BIGINT UNSIGNED NULL,
+    reason VARCHAR(255) NULL,
+    pause_type ENUM('manual', 'automatic', 'break') DEFAULT 'manual',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (session_id) REFERENCES time_sessions(id) ON DELETE CASCADE,
+    INDEX idx_session (session_id),
+    INDEX idx_pause_duration (pause_duration_ms)
+);
+
+-- Table des paramètres utilisateur
+CREATE TABLE user_settings (
+    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    user_id VARCHAR(36) NOT NULL,
+    setting_key VARCHAR(100) NOT NULL,
+    setting_value JSON NOT NULL,
+    setting_type ENUM('string', 'number', 'boolean', 'object', 'array') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_setting (user_id, setting_key),
+    INDEX idx_user (user_id)
+);
+
+-- Table des rapports précalculés (pour performance)
+CREATE TABLE time_reports (
+    id VARCHAR(36) PRIMARY KEY DEFAULT (UUID()),
+    user_id VARCHAR(36) NOT NULL,
+    report_date DATE NOT NULL,
+    report_type ENUM('daily', 'weekly', 'monthly') NOT NULL,
+    
+    -- Métriques calculées
+    total_time_ms BIGINT UNSIGNED DEFAULT 0,
+    session_count INT DEFAULT 0,
+    average_session_ms BIGINT UNSIGNED DEFAULT 0,
+    jira_time_ms BIGINT UNSIGNED DEFAULT 0,
+    category_breakdown JSON NULL,
+    project_breakdown JSON NULL,
+    productivity_score DECIMAL(3,2) NULL,
+    
+    -- Métadonnées
+    calculated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_user_date_type (user_id, report_date, report_type),
+    INDEX idx_user_date (user_id, report_date),
+    INDEX idx_report_type (report_type)
+);
+
+-- =============================================================================
+-- REQUÊTES D'EXEMPLE POUR L'APPLICATION
+-- =============================================================================
+
+/*
+-- Sessions du jour pour un utilisateur
+SELECT 
+    s.id,
+    s.start_time,
+    s.end_time,
+    s.duration_ms,
+    s.note,
+    s.status,
+    jt.task_key as jira_key,
+    jt.summary as jira_summary,
+    tc.name as category_name,
+    tc.color as category_color
+FROM time_sessions s
+LEFT JOIN jira_tasks jt ON s.jira_task_id = jt.id
+LEFT JOIN task_categories tc ON s.category_id = tc.id
+WHERE s.user_id = 'USER_ID' 
+  AND DATE(s.start_time) = CURDATE()
+ORDER BY s.start_time DESC;
+
+-- Statistiques aujourd'hui/semaine/mois
+SELECT 
+    -- Aujourd'hui
+    (SELECT COALESCE(SUM(duration_ms), 0) 
+     FROM time_sessions 
+     WHERE user_id = 'USER_ID' 
+       AND DATE(start_time) = CURDATE() 
+       AND status = 'completed') as today_total_ms,
+       
+    -- Cette semaine  
+    (SELECT COALESCE(SUM(duration_ms), 0) 
+     FROM time_sessions 
+     WHERE user_id = 'USER_ID' 
+       AND start_time >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+       AND status = 'completed') as week_total_ms,
+       
+    -- Ce mois
+    (SELECT COALESCE(SUM(duration_ms), 0) 
+     FROM time_sessions 
+     WHERE user_id = 'USER_ID' 
+       AND start_time >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+       AND status = 'completed') as month_total_ms;
+
+-- Top catégories cette semaine
+SELECT 
+    tc.name,
+    tc.color,
+    SUM(s.duration_ms) as total_ms,
+    COUNT(s.id) as session_count,
+    ROUND((SUM(s.duration_ms) / (
+        SELECT SUM(duration_ms) 
+        FROM time_sessions 
+        WHERE user_id = 'USER_ID' 
+          AND start_time >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+          AND status = 'completed'
+    )) * 100, 1) as percentage
+FROM time_sessions s
+JOIN task_categories tc ON s.category_id = tc.id
+WHERE s.user_id = 'USER_ID'
+  AND s.start_time >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+  AND s.status = 'completed'
+GROUP BY tc.id, tc.name, tc.color
+ORDER BY total_ms DESC;
+
+-- Tendances quotidiennes sur 7 jours
+SELECT 
+    DATE(start_time) as day,
+    DAYNAME(start_time) as day_name,
+    SUM(duration_ms) as total_ms,
+    COUNT(*) as sessions,
+    AVG(duration_ms) as avg_session_ms,
+    SUM(CASE WHEN jira_task_id IS NOT NULL THEN duration_ms ELSE 0 END) as jira_ms,
+    ROUND(
+        (SUM(CASE WHEN jira_task_id IS NOT NULL THEN duration_ms ELSE 0 END) / SUM(duration_ms)) * 100, 
+        1
+    ) as jira_percentage
+FROM time_sessions
+WHERE user_id = 'USER_ID'
+  AND start_time >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+  AND status = 'completed'
+GROUP BY DATE(start_time)
+ORDER BY day DESC;
+
+-- Session active actuelle
+SELECT 
+    s.id,
+    s.start_time,
+    s.note,
+    s.status,
+    jt.task_key,
+    jt.summary,
+    tc.name as category_name,
+    tc.color as category_color,
+    TIMESTAMPDIFF(SECOND, s.start_time, NOW()) as elapsed_seconds
+FROM time_sessions s
+LEFT JOIN jira_tasks jt ON s.jira_task_id = jt.id
+LEFT JOIN task_categories tc ON s.category_id = tc.id
+WHERE s.user_id = 'USER_ID' 
+  AND s.status IN ('active', 'paused')
+ORDER BY s.start_time DESC
+LIMIT 1;
+*/
